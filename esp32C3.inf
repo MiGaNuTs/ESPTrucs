@@ -1,13 +1,35 @@
+;==============================================================
+; esp32C3.inf - Pilote ESP32-C3 (USB CDC) pour Windows XP
+;
+; Role   : force Windows XP a reconnaitre l'ESP32-C3 (USB
+;          CDC/JTAG integre, VID 303A / PID 1001, interface
+;          MI_00) comme un port COM standard.
+; Auteur : Claude (Anthropic), a la demande de MiGa
+;
+; Utilise, detourne de leur fonction d'origine :
+;  - usbser.sys   : pilote USB serie de Windows, prevu pour
+;                   les modems CDC/ACM, ici pour un port COM
+;  - mdmcpq.inf   : INF modem de Windows, inclus uniquement
+;                   pour sa section FakeModemCopyFileSection
+;  - MsPorts.dll  : page de proprietes de la classe Ports
+;  - Classe Ports : {4D36E978-E325-11CE-BFC1-08002BE10318}
+;
+; Aucun binaire propre : tout vient de Windows. Non signe
+; (XP : avertissement "test du logo Windows", continuer).
+;==============================================================
+
 [Version]
 Signature="$Windows NT$"
-Class=Ports
+Class=Ports                                    ; classe "Ports (COM et LPT)"
 ClassGuid={4D36E978-E325-11CE-BFC1-08002BE10318}
 Provider=%PROVIDER%
 DriverVer=10/22/2021,1.0.0.0
 
 [Manufacturer]
-%MANUFACTURER%=DeviceList, NTx86, NTamd64
+%MANUFACTURER%=DeviceList, NTx86, NTamd64      ; XP 32 bits et 64 bits
 
+; VID 303A = Espressif, PID 1001 = ESP32-C3 en USB CDC/JTAG integre
+; MI_00 = interface 0 (le port serie CDC)
 [DeviceList.NTx86]
 %DESCRIPTION%=DriverInstall, USB\VID_303A&PID_1001&MI_00
 
@@ -15,24 +37,24 @@ DriverVer=10/22/2021,1.0.0.0
 %DESCRIPTION%=DriverInstall, USB\VID_303A&PID_1001&MI_00
 
 [DriverInstall]
-Include=mdmcpq.inf
-CopyFiles=FakeModemCopyFileSection
+Include=mdmcpq.inf                             ; INF modem Windows (detourne)
+CopyFiles=FakeModemCopyFileSection             ; section definie dans mdmcpq.inf
 AddReg=DriverInstall.AddReg
 
 [DriverInstall.AddReg]
 HKR,,DevLoader,,*ntkern
-HKR,,NTMPDriver,,usbser.sys
+HKR,,NTMPDriver,,usbser.sys                    ; pilote USB serie Windows
 HKR,,EnumPropPages32,,"MsPorts.dll,PortsClassPage"
 
 [DriverInstall.Services]
-AddService=usbser, 0x00000002, DriverService
+AddService=usbser, 0x00000002, DriverService   ; 0x2 = service du pilote du peripherique
 
 [DriverService]
 DisplayName=%SERVICE%
-ServiceType=1
-StartType=3
-ErrorControl=1
-ServiceBinary=%12%\usbser.sys
+ServiceType=1                                  ; pilote noyau
+StartType=3                                    ; demarrage a la demande
+ErrorControl=1                                 ; erreur normale
+ServiceBinary=%12%\usbser.sys                  ; %12% = system32\drivers
 
 [Strings]
 PROVIDER="Espressif"
